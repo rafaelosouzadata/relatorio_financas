@@ -1,0 +1,16 @@
+
+Trabalho repetitivo de criação do relatório
+- Entrada manual e relatório automático
+
+Lista de membros
+- Arquvio CSV ou Excel
+
+lista de tipos entradas
+- 	[membro, 
+	data,
+	valor,
+	tipo de entrada (oferta, dizimo, oferta designada),
+	descrição]
+
+Usar metabase para BI
+Relatório de arquivo em excel
