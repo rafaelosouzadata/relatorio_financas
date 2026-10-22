@@ -1,8 +1,8 @@
 """cria tabela entradas
 
-Revision ID: f2d2cedba085
+Revision ID: 42f7b42bef82
 Revises: 
-Create Date: 2026-10-22 11:55:04.589294
+Create Date: 2026-10-22 12:20:12.070185
 
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = 'f2d2cedba085'
+revision: str = '42f7b42bef82'
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
