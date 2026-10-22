@@ -1,6 +1,9 @@
 from pathlib import Path
 
 from sqlalchemy import create_engine, event, inspect
+from sqlalchemy.orm import Session
+
+import models
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 url = f"sqlite:///{BASE_DIR / 'dados.db'}"
@@ -23,3 +26,20 @@ def get_table_names():
 def get_columns(tabela):
     insp = inspect(engine)
     return insp.get_columns(tabela)
+
+
+def salvar_banco(reg, tabela: str):
+    match tabela:
+        case "entradas":
+            registro = models.Entradas(
+                membro=reg.membro,
+                cargo=reg.cargo,
+                valor=reg.valor,
+                data=reg.data,
+                categoria=reg.categoria,
+            )
+
+    with Session(engine) as session, session.begin():
+        session.add(registro)
+
+    print("salvamento concluido!")

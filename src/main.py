@@ -81,16 +81,28 @@ from PySide6.QtWidgets import (
 
 from datetime import date, time, datetime, timedelta
 from dataclasses import dataclass, field, asdict
+import mod_db
 
 
 @dataclass
 class Registro:
     data: date
     membro: str
+    categoria: str
     valor: float = 0.0
+    cargo: str = field(init=False)
 
     def __post_init__(self):
+        df = _leitura_csv_membros()
+        df = df.filter(pl.col("column_0") == self.membro)
+        self.cargo = df.item(0, "column_1")
+
+        self.categoria = self.categoria.strip().upper()
+        self.cargo = self.cargo.strip().upper()
         self.membro = self.membro.strip().upper()
+
+    def salvar(self):
+        mod_db.salvar_banco(self, "entradas")
 
 
 class PaginaPrincipal(QMainWindow):
@@ -113,7 +125,7 @@ class RegistroEntrada(QWidget):
 
         self.entrada_membro = QLineEdit()
         self.entrada_membro.setPlaceholderText("Diginte o nome aqui")
-        lista_membros = self._leitura_csv_membros()
+        lista_membros = _leitura_csv_membros()["column_0"].to_list()
         comp = QCompleter(lista_membros)
         comp.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         comp.setFilterMode(Qt.MatchFlag.MatchContains)
@@ -130,6 +142,10 @@ class RegistroEntrada(QWidget):
         self.entrada_valor.setSingleStep(5)
         self.entrada_valor.setPrefix("R$ ")
 
+        self.entrada_categoria = QComboBox()
+        lista_categorias = ["Dizimo", "Oferta"]
+        self.entrada_categoria.addItems(lista_categorias)
+
         self.btn_salvar = QPushButton("Salvar")
         self.btn_salvar.clicked.connect(self._salvar_dados)
 
@@ -137,6 +153,7 @@ class RegistroEntrada(QWidget):
             "Membro: ": self.entrada_membro,
             "Data: ": self.entrada_data,
             "Valor: ": self.entrada_valor,
+            "Categoria ": self.entrada_categoria,
         }
         self.pagina = QFormLayout()
         for nome, w in widgets_entrada.items():
@@ -145,11 +162,6 @@ class RegistroEntrada(QWidget):
 
         self.setLayout(self.pagina)
 
-    def _leitura_csv_membros(self):
-        arquivo = Path(__file__).parent / "membros.csv"
-        df = pl.read_csv(arquivo, has_header=False)
-        return df["column_0"].to_list()
-
     def _salvar_dados(self):
 
         reg = self._extrair_dados()
@@ -157,9 +169,11 @@ class RegistroEntrada(QWidget):
         corpo = f"""
         Deseja salvar esses dados?
 
-        Membro:\t{reg.membro}
-        Data:\t{reg.data.strftime("%d/%m/%Y")}
-        Valor:\tR$ {reg.valor}
+        Membro:\t\t{reg.membro}
+        Cargo:\t\t{reg.cargo}
+        Data:\t\t{reg.data.strftime("%d/%m/%Y")}
+        Valor:\t\tR$ {reg.valor}
+        Categoria:\t{reg.categoria}
         """
 
         resp = QMessageBox.question(
@@ -169,6 +183,8 @@ class RegistroEntrada(QWidget):
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
+        if resp == QMessageBox.StandardButton.Yes:
+            reg.salvar()
 
     def _extrair_dados(self):
 
@@ -176,10 +192,15 @@ class RegistroEntrada(QWidget):
             membro=self.entrada_membro.text(),
             valor=self.entrada_valor.value(),
             data=self.entrada_data.date().toPython(),
+            categoria=self.entrada_categoria.currentText(),
         )
-
-        print(asdict(reg))
         return reg
+
+
+def _leitura_csv_membros():
+    arquivo = Path(__file__).parent / "membros.csv"
+    df = pl.read_csv(arquivo, has_header=False)
+    return df
 
 
 if __name__ == "__main__":

@@ -24,6 +24,7 @@ config.set_main_option("sqlalchemy.url", f"sqlite:///{BASE_DIR / 'dados.db'}")
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
 from src.models import Base
+
 target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,
@@ -77,7 +78,7 @@ def run_migrations_online() -> None:
             target_metadata=target_metadata,
             render_as_batch=True,
             compare_type=True,
-            )
+        )
 
         with context.begin_transaction():
             context.run_migrations()
