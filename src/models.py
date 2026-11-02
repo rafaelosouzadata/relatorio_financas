@@ -76,33 +76,25 @@ convencao = {
 class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=convencao)
 
+class Membros(Base):
+    __tablename__ = "membros"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nome: Mapped[str] = mapped_column(String(80))
+    cargo: Mapped[str] = mapped_column(String(20))
+
+    entradas: Mapped[list["Entradas"]] = relationship(back_populates="membro")
+
 
 class Entradas(Base):
     __tablename__ = "entradas"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    membro: Mapped[str] = mapped_column(String(80))
-    cargo: Mapped[str] = mapped_column(String(20))
+    id_membro: Mapped[int | None] = mapped_column(
+        ForeignKey("membros.id", ondelete="SET NULL")
+    )
     valor: Mapped[Decimal] = mapped_column(Numeric(9, 2), default=Decimal("0"))
     data: Mapped[date] = mapped_column(Date)
     categoria: Mapped[str] = mapped_column(String(20))
 
-
-# class Membros(Base):
-#     __tablename__ = "membros"
-
-#     id: Mapped[int] = mapped_column(primary_key=True)
-#     nome: Mapped[str] = mapped_column(String(80))
-#     cargo: Mapped[str] = mapped_column(String(20))
-
-#     entradas: Mapped[list["Entradas"]] = relationship(back_populates="membros")
-# class Entradas(Base):
-#     __tablename__ = "entradas"
-
-#     id: Mapped[int] = mapped_column(primary_key=True)
-#     id_membro: Mapped[int] = mapped_column(ForeignKey("membros.id", ondelete="SET NULL"))
-#     valor: Mapped[Decimal] = mapped_column(Numeric(9,2), default=Decimal("0"))
-#     data: Mapped[date] = mapped_column(Date)
-#     categoria: Mapped[str] = mapped_column(String(20))
-
-#     membro: Mapped["Membros"] = relationship(back_populates="entradas")
+    membro: Mapped["Membros | None"] = relationship(back_populates="entradas")
