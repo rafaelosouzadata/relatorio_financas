@@ -1,2 +1,4 @@
 *.db
 **/__pycache__/
+src/teste.py
+src/membros.csv

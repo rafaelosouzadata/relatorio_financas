@@ -83,9 +83,21 @@ from datetime import date, time, datetime, timedelta
 from dataclasses import dataclass, field, asdict
 import mod_db
 
+@dataclass
+class Dados_Membro:
+    nome: str
+    cargo: str
+
+    def __post_init__(self):
+        self.nome = self.nome.strip().upper()
+        self.cargo = self.cargo.strip().upper()
+
+    def salvar(self):
+        # mod_db.salvar_banco(self, "entradas")
+        pass
 
 @dataclass
-class Registro:
+class Dados_Entrada:
     data: date
     membro: str
     categoria: str
@@ -102,7 +114,8 @@ class Registro:
         self.membro = self.membro.strip().upper()
 
     def salvar(self):
-        mod_db.salvar_banco(self, "entradas")
+        # mod_db.salvar_banco(self, "entradas")
+        pass
 
 
 class PaginaPrincipal(QMainWindow):
@@ -113,8 +126,74 @@ class PaginaPrincipal(QMainWindow):
         pag_registro_entrada = RegistroEntrada()
         pag_registro_entrada.setFixedSize(400, 150)
 
-        self.setCentralWidget(pag_registro_entrada)
+        pag_registro_membro = RegistroMembro()
+        pag_registro_membro.setFixedSize(400,100)
 
+        abas = QTabWidget()
+        
+        abas.addTab(pag_registro_entrada, "Entradas")
+        abas.addTab(pag_registro_membro, "Membros")
+
+        self.setCentralWidget(abas)
+
+class RegistroMembro(QWidget):
+    def __init__(self):
+        super().__init__()
+        self._montar_ui()
+
+    def _montar_ui(self):
+
+        self.entrada_nome = QLineEdit()
+        self.entrada_cargo = QComboBox()
+        cargos = ["Diacono", "Presibitero", "Pastor"]
+        self.entrada_cargo.addItems(cargos)
+        
+        dados = {
+            "Nome: ": self.entrada_nome,
+            "Cargo ": self.entrada_cargo
+        }
+        formulario = QFormLayout()
+        for k, v in dados.items():
+            formulario.addRow(k,v)
+
+        btn_salvar = QPushButton("Salvar")
+        btn_salvar.clicked.connect(self._salvar_dados)
+        
+        pagina = QVBoxLayout()
+        pagina.addLayout(formulario)
+        pagina.addWidget(btn_salvar)
+        
+        self.setLayout(pagina)
+
+    def _salvar_dados(self):
+
+        reg = self._extrair_dados()
+
+        corpo = f"""
+        Deseja salvar esses dados?
+
+        Nome:\t\t{reg.nome}
+        Cargo:\t\t{reg.cargo}
+        """
+
+        resp = QMessageBox.question(
+            self,
+            "Salvar Dados",
+            corpo,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if resp == QMessageBox.StandardButton.Yes:
+            reg.salvar()
+
+
+    def _extrair_dados(self):
+
+        reg = Dados_Membro(
+            nome=self.entrada_nome.text(),
+            cargo=self.entrada_cargo.currentText()
+        )
+        return reg
 
 class RegistroEntrada(QWidget):
     def __init__(self):
@@ -188,7 +267,7 @@ class RegistroEntrada(QWidget):
 
     def _extrair_dados(self):
 
-        reg = Registro(
+        reg = Dados_Entrada(
             membro=self.entrada_membro.text(),
             valor=self.entrada_valor.value(),
             data=self.entrada_data.date().toPython(),
