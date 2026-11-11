@@ -1,7 +1,8 @@
 from pathlib import Path
 
-from sqlalchemy import create_engine, event, inspect
+from sqlalchemy import select, create_engine, event, inspect
 from sqlalchemy.orm import Session
+import polars as pl
 
 import models
 
@@ -32,14 +33,33 @@ def salvar_banco(reg, tabela: str):
     match tabela:
         case "entradas":
             registro = models.Entradas(
-                membro=reg.membro,
-                cargo=reg.cargo,
+                id_membro=reg.id_membro,
                 valor=reg.valor,
                 data=reg.data,
                 categoria=reg.categoria,
+            )
+        case "membros":
+            registro = models.Membros(
+                nome=reg.nome,
+                cargo=reg.cargo
             )
 
     with Session(engine) as session, session.begin():
         session.add(registro)
 
     print("salvamento concluido!")
+
+def copiar_dados(nome_tabela: str):
+    match nome_tabela:
+        case "membros":
+            tabela = models.Membros
+
+    stmt = select(tabela)
+    
+    df = pl.read_database(stmt, engine)
+    return df
+
+
+
+if __name__ == "__main__":
+    copiar_dados("membros")

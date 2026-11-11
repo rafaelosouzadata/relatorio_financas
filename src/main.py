@@ -93,29 +93,29 @@ class Dados_Membro:
         self.cargo = self.cargo.strip().upper()
 
     def salvar(self):
-        # mod_db.salvar_banco(self, "entradas")
-        pass
+        mod_db.salvar_banco(self, "membros")
+        # print(self)
 
 @dataclass
 class Dados_Entrada:
     data: date
     membro: str
+    id_membro: int = field(init=False)
     categoria: str
     valor: float = 0.0
-    cargo: str = field(init=False)
 
     def __post_init__(self):
-        df = _leitura_csv_membros()
-        df = df.filter(pl.col("column_0") == self.membro)
-        self.cargo = df.item(0, "column_1")
 
         self.categoria = self.categoria.strip().upper()
-        self.cargo = self.cargo.strip().upper()
         self.membro = self.membro.strip().upper()
 
+        df = _leitura_sql_membros()
+        df = df.filter(pl.col("nome") == self.membro)
+        self.id_membro = df.item(0, "id")
+
     def salvar(self):
-        # mod_db.salvar_banco(self, "entradas")
-        pass
+        mod_db.salvar_banco(self, "entradas")
+        # print(self)
 
 
 class PaginaPrincipal(QMainWindow):
@@ -123,20 +123,23 @@ class PaginaPrincipal(QMainWindow):
         super().__init__()
         self.setWindowTitle("Registro Financeiro")
 
-        pag_registro_entrada = RegistroEntrada()
-        pag_registro_entrada.setFixedSize(400, 150)
+        self.pag_registro_entrada = RegistroEntrada()
+        self.pag_registro_entrada.setFixedSize(400, 150)
 
-        pag_registro_membro = RegistroMembro()
-        pag_registro_membro.setFixedSize(400,100)
+        self.pag_registro_membro = RegistroMembro()
+        self.pag_registro_membro.setFixedSize(400,100)
 
         abas = QTabWidget()
         
-        abas.addTab(pag_registro_entrada, "Entradas")
-        abas.addTab(pag_registro_membro, "Membros")
+        abas.addTab(self.pag_registro_entrada, "Entradas")
+        abas.addTab(self.pag_registro_membro, "Membros")
 
         self.setCentralWidget(abas)
+        self.pag_registro_membro.membro_criado.connect(self.pag_registro_entrada.auto_completer)
 
 class RegistroMembro(QWidget):
+    membro_criado = Signal(int)
+
     def __init__(self):
         super().__init__()
         self._montar_ui()
@@ -145,7 +148,7 @@ class RegistroMembro(QWidget):
 
         self.entrada_nome = QLineEdit()
         self.entrada_cargo = QComboBox()
-        cargos = ["Diacono", "Presibitero", "Pastor"]
+        cargos = ["Diacono", "Presibitero", "Pastor", "Missionário"]
         self.entrada_cargo.addItems(cargos)
         
         dados = {
@@ -186,6 +189,8 @@ class RegistroMembro(QWidget):
         if resp == QMessageBox.StandardButton.Yes:
             reg.salvar()
 
+            self.membro_criado.emit(1)
+
 
     def _extrair_dados(self):
 
@@ -204,11 +209,7 @@ class RegistroEntrada(QWidget):
 
         self.entrada_membro = QLineEdit()
         self.entrada_membro.setPlaceholderText("Diginte o nome aqui")
-        lista_membros = _leitura_csv_membros()["column_0"].to_list()
-        comp = QCompleter(lista_membros)
-        comp.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
-        comp.setFilterMode(Qt.MatchFlag.MatchContains)
-        self.entrada_membro.setCompleter(comp)
+        self.auto_completer(1)
 
         hoje = date.today()
         self.entrada_data = QDateEdit()
@@ -249,7 +250,6 @@ class RegistroEntrada(QWidget):
         Deseja salvar esses dados?
 
         Membro:\t\t{reg.membro}
-        Cargo:\t\t{reg.cargo}
         Data:\t\t{reg.data.strftime("%d/%m/%Y")}
         Valor:\t\tR$ {reg.valor}
         Categoria:\t{reg.categoria}
@@ -275,12 +275,22 @@ class RegistroEntrada(QWidget):
         )
         return reg
 
+    def auto_completer(self, sinal):
+        membros_df = _leitura_sql_membros()
+        comp = QCompleter(membros_df["nome"].to_list())
+        comp.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        comp.setFilterMode(Qt.MatchFlag.MatchContains)
+        self.entrada_membro.setCompleter(comp)
+
 
 def _leitura_csv_membros():
     arquivo = Path(__file__).parent / "membros.csv"
     df = pl.read_csv(arquivo, has_header=False)
     return df
 
+def _leitura_sql_membros():
+    membros_df = mod_db.copiar_dados("membros")
+    return membros_df.sort("nome")
 
 if __name__ == "__main__":
     try:
