@@ -1,9 +1,10 @@
 from pathlib import Path
 
-from sqlalchemy import select, create_engine, event, inspect
+from sqlalchemy import select, and_, create_engine, func, event, inspect, MetaData
 from sqlalchemy.orm import Session
 import polars as pl
 
+from datetime import date, time, datetime
 import models
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -59,7 +60,45 @@ def copiar_dados(nome_tabela: str):
     df = pl.read_database(stmt, engine)
     return df
 
+def relatorio(mes: str):
+    md = MetaData(); md.reflect(bind=engine)
 
+    membros = md.tables["membros"]
+    entradas = md.tables["entradas"]
+
+    mes = "".join([mes,"-01"])
+
+    stmt = (
+        select(
+            membros.c.nome,
+            entradas.c.valor,
+            entradas.c.categoria,
+            membros.c.cargo)
+        .join(entradas, membros.c.id == entradas.c.id_membro)
+        .where(and_(
+                func.date(entradas.c.data, "start of month") == mes),
+            )
+        .order_by(membros.c.nome)
+    )
+
+    dfs = {}
+    dfs["base"] = pl.read_database(stmt, engine)
+    dfs["membros"] = dfs["base"].filter((pl.col("cargo") == "MEMBRO") & (pl.col("categoria") == "DIZIMO")).drop("cargo", "categoria")
+    dfs["membros_total"] = dfs["membros"].select(pl.col("valor").sum()).item()
+    dfs["obreiros"] = dfs["base"].filter((pl.col("cargo") != "MEMBRO") & (pl.col("categoria") == "DIZIMO")).drop("categoria")
+    dfs["obreiros_total"] = dfs["obreiros"].select(pl.col("valor").sum()).item()
+    dfs["dizimo_total"] = dfs["membros_total"] + dfs["obreiros_total"]
+    dfs["ofertas"] = dfs["base"].filter(pl.col("categoria") == "OFERTA").drop("categoria")
+    dfs["ofertas_total"] = dfs["ofertas"].select(pl.col("valor").sum()).item()
+    dfs["entradas_total"] = dfs["dizimo_total"] + dfs["ofertas_total"]
+
+    return dfs
 
 if __name__ == "__main__":
-    copiar_dados("membros")
+    try:
+        df = relatorio("2026-10")
+        
+        for k, v in df.items():
+            print(k, v)
+    except Exception as e:
+        print(e)
