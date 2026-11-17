@@ -60,7 +60,7 @@ def copiar_dados(nome_tabela: str):
     df = pl.read_database(stmt, engine)
     return df
 
-def relatorio(mes: str):
+def relatorio_pesquisa(mes: str):
     md = MetaData(); md.reflect(bind=engine)
 
     membros = md.tables["membros"]
@@ -94,11 +94,57 @@ def relatorio(mes: str):
 
     return dfs
 
+def relatorio_exp_excel(dfs: dict):
+    import xlsxwriter
+    import openpyxl
+
+    arquivo = Path("Relatório_Mensal.xlsx")
+    with xlsxwriter.Workbook(arquivo) as workbook:
+        dfs["membros"].write_excel(workbook=workbook, worksheet="Membros")
+        dfs["obreiros"].write_excel(workbook=workbook, worksheet="Membresia")
+        dfs["ofertas"].write_excel(workbook=workbook, worksheet="Ofertas")
+
+    wb = openpyxl.load_workbook(arquivo)
+
+    membros = wb["Membros"]
+    obreiros = wb["Membresia"]
+    ofertas = wb["Ofertas"]
+
+    membros.append(["Total", dfs["membros_total"]])
+    obreiros.append(["Total", dfs["obreiros_total"]])
+    ofertas.append(["Total", dfs["ofertas_total"]])
+
+    auto_largura_col(membros)
+    auto_largura_col(obreiros)
+    auto_largura_col(ofertas)
+
+    wb.save(arquivo)
+
+def auto_largura_col(ws):
+    for coluna in ws.columns:
+        max_comprimento = 0
+        coluna_letra = coluna[
+          0
+        ].column_letter  
+
+        for celula in coluna:
+            if celula.value:
+                comprimento = len(str(celula.value))
+                if comprimento > max_comprimento:
+                    max_comprimento = comprimento
+
+        nova_largura = max(max_comprimento + 3, 10)
+        ws.column_dimensions[coluna_letra].width = nova_largura
+
 if __name__ == "__main__":
     try:
-        df = relatorio("2026-10")
+        df = relatorio_pesquisa("2026-11")
         
         for k, v in df.items():
             print(k, v)
+
+        relatorio_exp_excel(df)
+
+        print("relatório salvo")
     except Exception as e:
         print(e)
