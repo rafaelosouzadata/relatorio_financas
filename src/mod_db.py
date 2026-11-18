@@ -60,13 +60,13 @@ def copiar_dados(nome_tabela: str):
     df = pl.read_database(stmt, engine)
     return df
 
-def relatorio_pesquisa(mes: str):
+def relatorio_pesquisa(anomes: str):
     md = MetaData(); md.reflect(bind=engine)
 
     membros = md.tables["membros"]
     entradas = md.tables["entradas"]
 
-    mes = "".join([mes,"-01"])
+    anomes = "".join([anomes,"-01"])
 
     stmt = (
         select(
@@ -76,7 +76,7 @@ def relatorio_pesquisa(mes: str):
             membros.c.cargo)
         .join(entradas, membros.c.id == entradas.c.id_membro)
         .where(and_(
-                func.date(entradas.c.data, "start of month") == mes),
+                func.date(entradas.c.data, "start of month") == anomes),
             )
         .order_by(membros.c.nome)
     )
@@ -94,11 +94,11 @@ def relatorio_pesquisa(mes: str):
 
     return dfs
 
-def relatorio_exp_excel(dfs: dict):
+def relatorio_exp_excel(dfs: dict, anomes: str):
     import xlsxwriter
     import openpyxl
 
-    arquivo = Path("Relatório_Mensal.xlsx")
+    arquivo = Path(f"Relatório_Mensal {anomes}.xlsx")
     with xlsxwriter.Workbook(arquivo) as workbook:
         dfs["membros"].write_excel(workbook=workbook, worksheet="Membros")
         dfs["obreiros"].write_excel(workbook=workbook, worksheet="Membresia")
@@ -135,6 +135,12 @@ def auto_largura_col(ws):
 
         nova_largura = max(max_comprimento + 3, 10)
         ws.column_dimensions[coluna_letra].width = nova_largura
+
+def orq_exportarcao(anomes):
+    dfs = relatorio_pesquisa(anomes)
+    relatorio_exp_excel(dfs, anomes)
+
+    print("Exportação Concluída")
 
 if __name__ == "__main__":
     try:

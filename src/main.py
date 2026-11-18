@@ -129,10 +129,13 @@ class PaginaPrincipal(QMainWindow):
         self.pag_registro_membro = RegistroMembro()
         self.pag_registro_membro.setFixedSize(400,100)
 
+        self.pag_analise_dados = AnaliseDados()
+
         abas = QTabWidget()
         
         abas.addTab(self.pag_registro_entrada, "Entradas")
         abas.addTab(self.pag_registro_membro, "Membros")
+        abas.addTab(self.pag_analise_dados, "Análise")
 
         self.setCentralWidget(abas)
         self.pag_registro_membro.membro_criado.connect(self.pag_registro_entrada.auto_completer)
@@ -282,11 +285,38 @@ class RegistroEntrada(QWidget):
         comp.setFilterMode(Qt.MatchFlag.MatchContains)
         self.entrada_membro.setCompleter(comp)
 
+class AnaliseDados(QWidget):
+    def __init__(self):
+        super().__init__()
+        self._montar_ui()
 
-def _leitura_csv_membros():
-    arquivo = Path(__file__).parent / "membros.csv"
-    df = pl.read_csv(arquivo, has_header=False)
-    return df
+    def _montar_ui(self):
+        self.seletor_data = QDateEdit()
+        hoje = QDate.currentDate()
+        self.seletor_data.setDate(hoje)
+        self.seletor_data.setMaximumDate(hoje)
+        self.seletor_data.setCalendarPopup(True)
+        self.seletor_data.setDisplayFormat("yyyy/MM")
+        self.painel = QVBoxLayout()
+
+        self.painel.addWidget(self.seletor_data)
+        self.painel.addWidget(self.btn_exportar)
+
+        self.setLayout(self.painel)
+
+    def _exportar(self):
+        try:
+            mod_db.orq_exportarcao(self._extrair_dados())
+        except Exception as e:
+            print("Sem dados para esse dia")
+            
+    def _extrair_dados(self):
+
+        data = self.seletor_data.date()
+        ano = data.year()
+        mes = data.toString("MM")
+        anomes = "-".join([f"{ano}",f"{mes}"])
+        return anomes
 
 def _leitura_sql_membros():
     membros_df = mod_db.copiar_dados("membros")
