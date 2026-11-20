@@ -95,8 +95,8 @@ class Dados_Saida:
         self.categoria = self.categoria.strip()
 
     def salvar(self):
-        # mod_db.salvar_banco(self, "saidas")
-        print(self)
+        mod_db.salvar_banco(self, "saidas")
+        # print(self)
 
 @dataclass
 class Dados_Membro:
@@ -147,11 +147,18 @@ class PaginaPrincipal(QMainWindow):
 
         self.pag_analise_dados = AnaliseDados()
 
+        self.pag_registro_saida = RegistroSaida()
+
         abas = QTabWidget()
         
-        abas.addTab(self.pag_registro_entrada, "Entradas")
-        abas.addTab(self.pag_registro_membro, "Membros")
-        abas.addTab(self.pag_analise_dados, "Análise")
+        tabs = {
+            "Entradas":self.pag_registro_entrada,
+            "Membros":self.pag_registro_membro,
+            "Saidas":self.pag_registro_saida,
+            "Análise":self.pag_analise_dados,
+        }
+        for k, v in tabs.items():
+            abas.addTab(v, k)
 
         self.setCentralWidget(abas)
         self.pag_registro_membro.membro_criado.connect(self.pag_registro_entrada.auto_completer)
@@ -306,6 +313,78 @@ class RegistroEntrada(QWidget):
         comp.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         comp.setFilterMode(Qt.MatchFlag.MatchContains)
         self.entrada_membro.setCompleter(comp)
+
+class RegistroSaida(QWidget):
+    def __init__(self):
+        super().__init__()
+        self._montar_ui()
+
+    def _montar_ui(self):
+
+        hoje = date.today()
+        self.entrada_data = QDateEdit()
+        self.entrada_data.setDate(QDate(hoje.year, hoje.month, hoje.day))
+        self.entrada_data.setCalendarPopup(True)
+
+        self.entrada_valor = QDoubleSpinBox()
+        self.entrada_valor.setDecimals(2)
+        self.entrada_valor.setRange(0, 999999)
+        self.entrada_valor.setSingleStep(5)
+        self.entrada_valor.setPrefix("R$ ")
+
+        self.entrada_categoria = QLineEdit()
+
+        self.entrada_descricao = QPlainTextEdit()
+        self.entrada_descricao.setPlaceholderText("Digite uma descrição")
+
+        self.btn_salvar = QPushButton("Salvar")
+        self.btn_salvar.clicked.connect(self._salvar_dados)
+
+        widgets_entrada = {
+            "Data: ": self.entrada_data,
+            "Valor: ": self.entrada_valor,
+            "Categoria: ": self.entrada_categoria,
+            "Descricao: ": self.entrada_descricao,
+        }
+        self.pagina = QFormLayout()
+        for nome, w in widgets_entrada.items():
+            self.pagina.addRow(nome, w)
+        self.pagina.addRow(self.btn_salvar)
+
+        self.setLayout(self.pagina)
+
+    def _salvar_dados(self):
+
+        reg = self._extrair_dados()
+
+        corpo = f"""
+        Deseja salvar esses dados?
+
+        Data:\t\t{reg.data.strftime("%d/%m/%Y")}
+        Valor:\t\tR$ {reg.valor}
+        Categoria:\t{reg.categoria}
+        Descrição:\t{reg.descricao}
+        """
+
+        resp = QMessageBox.question(
+            self,
+            "Salvar Dados",
+            corpo,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if resp == QMessageBox.StandardButton.Yes:
+            reg.salvar()
+
+    def _extrair_dados(self):
+
+        reg = Dados_Saida(
+            valor=self.entrada_valor.value(),
+            data=self.entrada_data.date().toPython(),
+            categoria=self.entrada_categoria.text(),
+            descricao=self.entrada_descricao.toPlainText()
+        )
+        return reg
 
 class AnaliseDados(QWidget):
     def __init__(self):

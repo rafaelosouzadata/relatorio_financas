@@ -45,6 +45,13 @@ def salvar_banco(reg, tabela: str):
                 nome=reg.nome,
                 cargo=reg.cargo
             )
+        case "saidas":
+            registro = models.Saidas(
+                categoria=reg.categoria,
+                data=reg.data,
+                descricao=reg.descricao,
+                valor=reg.valor
+                )
 
     with Session(engine) as session, session.begin():
         session.add(registro)
