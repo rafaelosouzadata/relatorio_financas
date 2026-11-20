@@ -96,5 +96,15 @@ class Entradas(Base):
     valor: Mapped[Decimal] = mapped_column(Numeric(9, 2), default=Decimal("0"))
     data: Mapped[date] = mapped_column(Date)
     categoria: Mapped[str] = mapped_column(String(20))
+    descricao: Mapped[str] = mapped_column(String(300))
 
     membro: Mapped["Membros | None"] = relationship(back_populates="entradas")
+
+class Saidas(Base):
+    __tablename__ = "saidas"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    categoria: Mapped[str] = mapped_column(String(80))
+    valor: Mapped[Decimal] = mapped_column(Numeric(9, 2), default=Decimal("0"))
+    data: Mapped[date] = mapped_column(Date)
+    descricao: Mapped[str] = mapped_column(String(300))

@@ -84,6 +84,21 @@ from dataclasses import dataclass, field, asdict
 import mod_db
 
 @dataclass
+class Dados_Saida:
+    categoria: str
+    descricao: str
+    data: date
+    valor: float = 0.0
+
+    def __post_init__(self):
+        self.descricao = self.descricao.strip()
+        self.categoria = self.categoria.strip()
+
+    def salvar(self):
+        # mod_db.salvar_banco(self, "saidas")
+        print(self)
+
+@dataclass
 class Dados_Membro:
     nome: str
     cargo: str
@@ -102,6 +117,7 @@ class Dados_Entrada:
     membro: str
     id_membro: int = field(init=False)
     categoria: str
+    descricao: str
     valor: float = 0.0
 
     def __post_init__(self):
@@ -124,7 +140,7 @@ class PaginaPrincipal(QMainWindow):
         self.setWindowTitle("Registro Financeiro")
 
         self.pag_registro_entrada = RegistroEntrada()
-        self.pag_registro_entrada.setFixedSize(400, 150)
+        self.pag_registro_entrada.setFixedSize(400, 250)
 
         self.pag_registro_membro = RegistroMembro()
         self.pag_registro_membro.setFixedSize(400,100)
@@ -211,7 +227,7 @@ class RegistroEntrada(QWidget):
     def _montar_ui(self):
 
         self.entrada_membro = QLineEdit()
-        self.entrada_membro.setPlaceholderText("Diginte o nome aqui")
+        self.entrada_membro.setPlaceholderText("Digite o nome aqui")
         self.auto_completer(1)
 
         hoje = date.today()
@@ -229,6 +245,9 @@ class RegistroEntrada(QWidget):
         lista_categorias = ["Dizimo", "Oferta"]
         self.entrada_categoria.addItems(lista_categorias)
 
+        self.entrada_descricao = QPlainTextEdit()
+        self.entrada_descricao.setPlaceholderText("Digite uma descrição")
+
         self.btn_salvar = QPushButton("Salvar")
         self.btn_salvar.clicked.connect(self._salvar_dados)
 
@@ -236,7 +255,8 @@ class RegistroEntrada(QWidget):
             "Membro: ": self.entrada_membro,
             "Data: ": self.entrada_data,
             "Valor: ": self.entrada_valor,
-            "Categoria ": self.entrada_categoria,
+            "Categoria: ": self.entrada_categoria,
+            "Descricao: ": self.entrada_descricao,
         }
         self.pagina = QFormLayout()
         for nome, w in widgets_entrada.items():
@@ -256,6 +276,7 @@ class RegistroEntrada(QWidget):
         Data:\t\t{reg.data.strftime("%d/%m/%Y")}
         Valor:\t\tR$ {reg.valor}
         Categoria:\t{reg.categoria}
+        Descrição:\t{reg.descricao}
         """
 
         resp = QMessageBox.question(
@@ -275,6 +296,7 @@ class RegistroEntrada(QWidget):
             valor=self.entrada_valor.value(),
             data=self.entrada_data.date().toPython(),
             categoria=self.entrada_categoria.currentText(),
+            descricao=self.entrada_descricao.toPlainText()
         )
         return reg
 
@@ -298,6 +320,9 @@ class AnaliseDados(QWidget):
         self.seletor_data.setCalendarPopup(True)
         self.seletor_data.setDisplayFormat("yyyy/MM")
         self.painel = QVBoxLayout()
+
+        self.btn_exportar = QPushButton("Exportar")
+        self.btn_exportar.clicked.connect(self._exportar)
 
         self.painel.addWidget(self.seletor_data)
         self.painel.addWidget(self.btn_exportar)

@@ -36,5 +36,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_column("entradas", "descricao")
+    with op.batch_alter_table("entradas") as batch_op:
+        batch_op.drop_column("descricao")
     op.drop_table("saidas")

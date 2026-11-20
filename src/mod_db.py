@@ -38,6 +38,7 @@ def salvar_banco(reg, tabela: str):
                 valor=reg.valor,
                 data=reg.data,
                 categoria=reg.categoria,
+                descricao=reg.descricao
             )
         case "membros":
             registro = models.Membros(
