@@ -73,60 +73,104 @@ def relatorio_pesquisa(anomes: str):
 
     membros = md.tables["membros"]
     entradas = md.tables["entradas"]
+    saidas = md.tables["saidas"]
 
     anomes = "".join([anomes,"-01"])
 
-    stmt = (
+    stmt_entradas = (
         select(
             membros.c.nome,
             entradas.c.valor,
             entradas.c.categoria,
-            membros.c.cargo)
+            membros.c.cargo,
+            entradas.c.descricao)
         .join(entradas, membros.c.id == entradas.c.id_membro)
-        .where(and_(
-                func.date(entradas.c.data, "start of month") == anomes),
-            )
+        .where(func.date(entradas.c.data, "start of month") == anomes)
         .order_by(membros.c.nome)
     )
 
+    stmt_saidas = (
+        select(
+            saidas.c.categoria,
+            saidas.c.valor,
+            saidas.c.descricao)
+        .where(func.date(saidas.c.data, "start of month") == anomes)
+        .order_by(saidas.c.data)
+        )
+
     dfs = {}
-    dfs["base"] = pl.read_database(stmt, engine)
+    dfs["base"] = pl.read_database(stmt_entradas, engine)
+    print(dfs["base"])
     dfs["membros"] = dfs["base"].filter((pl.col("cargo") == "MEMBRO") & (pl.col("categoria") == "DIZIMO")).drop("cargo", "categoria")
     dfs["membros_total"] = dfs["membros"].select(pl.col("valor").sum()).item()
+    
     dfs["obreiros"] = dfs["base"].filter((pl.col("cargo") != "MEMBRO") & (pl.col("categoria") == "DIZIMO")).drop("categoria")
     dfs["obreiros_total"] = dfs["obreiros"].select(pl.col("valor").sum()).item()
+    
     dfs["dizimo_total"] = dfs["membros_total"] + dfs["obreiros_total"]
+    
     dfs["ofertas"] = dfs["base"].filter(pl.col("categoria") == "OFERTA").drop("categoria")
     dfs["ofertas_total"] = dfs["ofertas"].select(pl.col("valor").sum()).item()
+    
     dfs["entradas_total"] = dfs["dizimo_total"] + dfs["ofertas_total"]
-
+    
+    dfs["saidas"] = pl.read_database(stmt_saidas, engine)
+    dfs["saidas_total"] = dfs["saidas"].select(pl.col("valor").sum()).item()
+    
     return dfs
 
-def relatorio_exp_excel(dfs: dict, anomes: str):
-    import xlsxwriter
-    import openpyxl
+from openpyxl import Workbook
+
+def relatorio_exp_excel(dfs: dict, anomes: str) -> Path:
+    ABAS = [
+    # (aba, chave do df, cabeçalho, chave do total)
+    ("Membros",   "membros",  ["Nome", "Valor"],             "membros_total"),
+    ("Membresia", "obreiros", ["Nome", "Valor", "Cargo"],    "obreiros_total"),
+    ("Ofertas",   "ofertas",  ["Nome", "Valor", "Cargo"],    "ofertas_total"),
+    ("Saídas",    "saidas",   ["Categoria", "Valor", "Descrição"], "saidas_total"),
+    ]
+    cabecalho = [
+        ("Congregação: Jardim Roriz",),
+        ("Pastor(a) Dirigente: Sidelcino Neves",),
+        (f"Mês: {anomes}",),
+        ("",)
+    ]
 
     arquivo = Path(f"Relatório_Mensal {anomes}.xlsx")
-    with xlsxwriter.Workbook(arquivo) as workbook:
-        dfs["membros"].write_excel(workbook=workbook, worksheet="Membros")
-        dfs["obreiros"].write_excel(workbook=workbook, worksheet="Membresia")
-        dfs["ofertas"].write_excel(workbook=workbook, worksheet="Ofertas")
 
-    wb = openpyxl.load_workbook(arquivo)
+    wb = Workbook()
+    wb.remove(wb.active)
 
-    membros = wb["Membros"]
-    obreiros = wb["Membresia"]
-    ofertas = wb["Ofertas"]
+    for nome_aba, chave_df, nome_colunas, chave_total in ABAS:
+        ws = wb.create_sheet(title=nome_aba)
+        for linha in cabecalho:
+            ws.append(linha)
+        ws.append(nome_colunas)
+        for linha in dfs[chave_df].iter_rows():
+            ws.append(list(linha))
+        ws.append(["Total", dfs[chave_total]])
+        auto_largura_col(ws)
 
-    membros.append(["Total", dfs["membros_total"]])
-    obreiros.append(["Total", dfs["obreiros_total"]])
-    ofertas.append(["Total", dfs["ofertas_total"]])
-
-    auto_largura_col(membros)
-    auto_largura_col(obreiros)
-    auto_largura_col(ofertas)
+    resumo = wb.create_sheet(title="Resumo")
+    linhas_resumo = [
+        ["Descrição", "Valor"],
+        ["Dízimo do Ministério", dfs["membros_total"]],
+        ["Dízimo da Membresia", dfs["obreiros_total"]],
+        ["Ofertas", dfs["ofertas_total"]],
+        ["Total", dfs["entradas_total"]],
+        ["Descrição", "Valor"],
+        ["Total Entradas", dfs["entradas_total"]],
+        ["Total Saídas", dfs["saidas_total"]],
+        ["Sub Total", dfs["entradas_total"] - dfs["saidas_total"]],
+    ]
+    for linha in cabecalho:
+        resumo.append(linha)
+    for linha in linhas_resumo:
+        resumo.append(linha)
+    auto_largura_col(resumo)
 
     wb.save(arquivo)
+    return arquivo
 
 def auto_largura_col(ws):
     for coluna in ws.columns:

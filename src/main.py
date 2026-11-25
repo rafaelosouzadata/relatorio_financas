@@ -412,8 +412,9 @@ class AnaliseDados(QWidget):
         try:
             mod_db.orq_exportarcao(self._extrair_dados())
         except Exception as e:
-            print("Sem dados para esse dia")
-            
+            # print("Sem dados para esse dia")
+            print(e)
+
     def _extrair_dados(self):
 
         data = self.seletor_data.date()
