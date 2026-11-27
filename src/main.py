@@ -174,7 +174,15 @@ class RegistroMembro(QWidget):
 
         self.entrada_nome = QLineEdit()
         self.entrada_cargo = QComboBox()
-        cargos = ["Diacono", "Presibitero", "Pastor", "Missionário"]
+
+        cargos = [
+            "Membro",
+            "Diacono",
+            "Presibitero",
+            "Pastor",
+            "Missionário"
+            ]
+
         self.entrada_cargo.addItems(cargos)
         
         dados = {
