@@ -154,9 +154,9 @@ from openpyxl.drawing.image import Image
 def relatorio_exp_excel(dfs: dict, anomes: str) -> Path:
     ABAS = [
     # (aba, chave do df, cabeçalho, chave do total)
-    ("Membros",   "membros",  ["Nome", "Valor"],             "membros_total"),
-    ("Membresia", "obreiros", ["Nome", "Valor", "Cargo"],    "obreiros_total"),
-    ("Ofertas",   "ofertas",  ["Nome", "Valor", "Cargo"],    "ofertas_total"),
+    ("Membros",   "membros",  ["Nome", "Valor", "Descrição"],             "membros_total"),
+    ("Membresia", "obreiros", ["Nome", "Valor", "Cargo", "Descrição"],    "obreiros_total"),
+    ("Ofertas",   "ofertas",  ["Nome", "Valor", "Cargo", "Descrição"],    "ofertas_total"),
     ("Saídas",    "saidas",   ["Categoria", "Valor", "Descrição"], "saidas_total"),
     ]
     cabecalho = [
@@ -193,6 +193,7 @@ def relatorio_exp_excel(dfs: dict, anomes: str) -> Path:
         ["Dízimo da Membresia", dfs["obreiros_total"]],
         ["Ofertas", dfs["ofertas_total"]],
         ["Total", dfs["entradas_total"]],
+        [""],
         ["Descrição", "Valor"],
         ["Total Entradas", dfs["entradas_total"]],
         ["Total Saídas", dfs["saidas_total"]],

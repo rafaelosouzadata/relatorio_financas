@@ -134,6 +134,9 @@ class Dados_Entrada:
         # print(self)
 
 
+class ErroVazio(Exception):
+    pass
+
 class PaginaPrincipal(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -283,37 +286,59 @@ class RegistroEntrada(QWidget):
     def _salvar_dados(self):
 
         reg = self._extrair_dados()
+        
+        if reg:
+            corpo = f"""
+            Deseja salvar esses dados?
 
-        corpo = f"""
-        Deseja salvar esses dados?
+            Membro:\t\t{reg.membro}
+            Data:\t\t{reg.data.strftime("%d/%m/%Y")}
+            Valor:\t\tR$ {reg.valor}
+            Categoria:\t{reg.categoria}
+            Descrição:\t{reg.descricao}
+            """
 
-        Membro:\t\t{reg.membro}
-        Data:\t\t{reg.data.strftime("%d/%m/%Y")}
-        Valor:\t\tR$ {reg.valor}
-        Categoria:\t{reg.categoria}
-        Descrição:\t{reg.descricao}
-        """
-
-        resp = QMessageBox.question(
-            self,
-            "Salvar Dados",
-            corpo,
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
-        )
-        if resp == QMessageBox.StandardButton.Yes:
-            reg.salvar()
+            resp = QMessageBox.question(
+                self,
+                "Salvar Dados",
+                corpo,
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if resp == QMessageBox.StandardButton.Yes:
+                reg.salvar()
 
     def _extrair_dados(self):
 
-        reg = Dados_Entrada(
-            membro=self.entrada_membro.text(),
-            valor=self.entrada_valor.value(),
-            data=self.entrada_data.date().toPython(),
-            categoria=self.entrada_categoria.currentText(),
-            descricao=self.entrada_descricao.toPlainText()
-        )
-        return reg
+        try:
+            self._validar_vazios({"Membro":self.entrada_membro.text()})
+            self._validar_zero({"Valor":self.entrada_valor.value()})
+        
+            reg = Dados_Entrada(
+                membro=self.entrada_membro.text(),
+                valor=self.entrada_valor.value(),
+                data=self.entrada_data.date().toPython(),
+                categoria=self.entrada_categoria.currentText(),
+                descricao=self.entrada_descricao.toPlainText()
+            )
+
+            return reg
+
+        except ErroVazio as erro:
+            QMessageBox.critical(self, "Campo Vazio", str(erro))
+        except ValueError as erro:
+            QMessageBox.critical(self, "Campo Inválido", str(erro))
+
+
+    def _validar_vazios(self, campos):
+        vazios = [nome for nome, valor in campos.items() if not valor.strip()]
+        if vazios:
+            raise ErroVazio(f"Preencha: {', '.join(vazios)}")
+
+    def _validar_zero(self, campos):
+        invalidos = [nome for nome, valor in campos.items() if valor <= 0]
+        if invalidos:
+            raise ValueError(f"Valores invalidos: {', '.join(invalidos)}")
 
     def auto_completer(self, sinal):
         membros_df = _leitura_sql_membros()
