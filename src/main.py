@@ -198,7 +198,7 @@ class RegistroMembro(QWidget):
 
         btn_salvar = QPushButton("Salvar")
         btn_salvar.clicked.connect(self._salvar_dados)
-        
+
         pagina = QVBoxLayout()
         pagina.addLayout(formulario)
         pagina.addWidget(btn_salvar)
